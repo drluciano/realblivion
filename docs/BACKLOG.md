@@ -1,6 +1,15 @@
 # Development backlog
 
-**Next up · RB-001.** All stories are unstarted. Work top to bottom, one active story at a time. Record status, blocking evidence, revision and next action alongside the story. Split later milestones into smaller stories before starting them.
+**Phase 0 in progress.** Work top to bottom, one active story at a time. Split later milestones into smaller stories before starting them.
+
+| Story | Checkpoint on 2026-12-26 | Remaining evidence |
+|---|---|---|
+| RB-001 | Standard Steam and extender-only launches reached the full menu after the Vortex load order correction. | Establish a disposable combat profile and capture matched frame times. |
+| RB-002 | Verified on the R01 build. One successful diagnostic load, then a zero-plugin launch after removal. | Repeat after version changes. The isolated host counted the debug marker. |
+| RB-003 | Next experiment · static research complete for the startup interfaces | Compare a swing that lands with a miss and identify an independent source of damage timing for the same target. |
+| RB-004 | Static research only | Find a supported, synchronized actor and pose source. Validate landmarks in both views. |
+
+See [runs R01–R04](RESEARCH.md) and the [local reproduction procedure](PHASE0.md). All later stories remain unstarted.
 
 ## Discovery and first encounter
 

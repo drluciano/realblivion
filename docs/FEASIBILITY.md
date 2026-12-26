@@ -1,13 +1,15 @@
 # Feasibility matrix
 
-All entries begin **Unknown**. A design decision establishes intent only. [Probe procedures](RESEARCH.md) and [acceptance tests](TESTING.md) define how to collect evidence.
+A design decision establishes intent only. [Runs R01–R04 and probe procedures](RESEARCH.md) and [acceptance tests](TESTING.md) define the evidence. Initial review on 2026-12-26.
 
 | ID | Capability | Status | Story | Evidence needed next |
 |---|---|---|---|---|
-| F01 | Build and extender baseline | Unknown | RB-001 | Matched versions and reproducible launch |
-| F02 | Original plugin lifecycle | Unknown | RB-002 | Load and removal traces |
-| F03 | Runtime authority and timing | Unknown | RB-003 | Correlated vanilla attack |
-| F04 | Blade and limb tracking | Unknown | RB-004 | Sided transforms over time |
+| F01 | OBSE64 initialization through data-loaded | Verified | RB-001 | R01–R02, Steam 1.512.105.0 with OBSE64 0.2.2, message 2 after correcting the load order |
+| F01b | Standard Steam launch to full menu | Verified | RB-001 | R02, standard launch left the extender log unchanged |
+| F01c | Matched gameplay frame times | Blocked | RB-001 | R02, needs an isolated test scene and working frame capture |
+| F02 | Original plugin load and removal | Verified | RB-002 | R03, one successful in-game load followed by a zero-plugin launch. Both reached the menu. |
+| F03 | Runtime authority and timing | Experimental | RB-003 | R04, lifecycle messages alone cannot correlate a swing |
+| F04 | Blade and limb tracking | Experimental | RB-004 | R04, validate mesh identity, timing, sided transforms and invalid bone control |
 | F05 | Contact localization | Unknown | RB-005 | Labeled hits, misses and obstructions |
 | F06 | Functional injury | Unknown | RB-006 | Sided movement comparison and reset |
 | F07 | Reaction and recovery motion | Unknown | RB-007 | Visible limp after initial reaction |

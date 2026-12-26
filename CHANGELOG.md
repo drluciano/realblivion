@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 2026-12-26 · Phase 0 diagnostics
+
+- Identified Steam 1.512.105.0 and verified OBSE64 0.2.2 through data loading after correcting a Vortex load order issue.
+- Added a first-party x64 diagnostic, isolated host tests, read-only installation and log checks, and a reversible trial procedure.
+- Verified the full menu through the standard launcher, with the probe loaded under OBSE64 and with zero plugins after removal. The shipping executable hash stayed unchanged.
+- Documented open questions about attack timing and live skeletal access. No gameplay changes.
+
 ### 2026-12-26 · Project foundation
 
 - Recorded the design, project boundaries, open decisions and agent workflow.

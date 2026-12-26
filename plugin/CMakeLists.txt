@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.20)
+project(RealblivionProbe LANGUAGES CXX)
+
+if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "Use a Windows x64 MSVC developer shell.")
+endif()
+
+set(OBSE64_SDK "${CMAKE_CURRENT_SOURCE_DIR}/../build/sdk/obse64-0.2.2" CACHE PATH
+    "OBSE64 0.2.2 source root containing obse64/PluginAPI.h")
+set(api "${OBSE64_SDK}/obse64/PluginAPI.h")
+if(NOT EXISTS "${api}")
+    message(FATAL_ERROR "Missing OBSE64 SDK header. See plugin/README.md or set -DOBSE64_SDK=<source root>.")
+endif()
+file(SHA256 "${api}" header_hash)
+if(NOT header_hash STREQUAL "cd087a6a882b184d25c50b90525d6d3452bb347ebd9adaffbc826d62d82bc5e9")
+    message(FATAL_ERROR "Unexpected PluginAPI.h. Use the unmodified 0.2.2 package header.")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${api}")
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+include_directories(SYSTEM "${OBSE64_SDK}")
+add_compile_options(/W4 /WX /permissive-)
+add_library(RealblivionProbe MODULE probe.cpp)
+target_link_options(RealblivionProbe PRIVATE "$<$<CONFIG:Release>:/Brepro>")
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(ProbeTest test.cpp)
+    add_dependencies(ProbeTest RealblivionProbe)
+    add_test(NAME probe-contract COMMAND ProbeTest "$<TARGET_FILE:RealblivionProbe>")
+endif()

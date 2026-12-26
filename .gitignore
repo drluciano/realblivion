@@ -1,0 +1,14 @@
+# Private SDK headers, local binaries, and test artifacts
+/build/
+/out/
+/.vs/
+__pycache__/
+*.pyc
+*.log
+*.dmp
+*.pdb
+*.dll
+*.exe
+*.7z
+*.ess
+*.sav

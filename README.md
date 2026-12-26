@@ -2,7 +2,9 @@
 
 A first-person combat and immersion overhaul in development for **The Elder Scrolls IV: Oblivion Remastered**.
 
-**Design stage · No playable build yet.** The first experiment is a sword strike to a bandit's ankle. Can we distinguish a hit from a near miss, get the right leg to buckle, and see the injury change how the bandit fights after getting back up?
+**Phase 0 · Startup verified.** OBSE64 loaded our diagnostic once. The game reached the main menu with the diagnostic installed and again after removal. The next step is to trace a vanilla sword hit and a miss.
+
+The first gameplay experiment is a sword strike to a bandit's ankle. Can we distinguish a hit from a near miss, get the right leg to buckle, and see the injury change how the bandit fights after getting back up?
 
 That small encounter tests the connection between weapon motion, anatomy, movement, animation and AI. It comes before a full duel or a new survival system.
 
@@ -15,11 +17,12 @@ That small encounter tests the connection between weapon motion, anatomy, moveme
 | Start a development session | [Agent instructions](AGENTS.md) and [initialization prompt](INITIALIZATION.md) |
 | Choose the next task | [Roadmap](docs/ROADMAP.md) and [backlog](docs/BACKLOG.md) |
 | Investigate the engine | [Research plan](docs/RESEARCH.md) and [feasibility matrix](docs/FEASIBILITY.md) |
+| Reproduce Phase 0 | [Launch checks](docs/PHASE0.md) and [diagnostic build](plugin/README.md) |
 | Evaluate an implementation | [Proposed architecture](docs/ARCHITECTURE.md) and [test plan](docs/TESTING.md) |
 | See delivered changes | [Changelog](CHANGELOG.md) |
 
 ## Scope
 
-Build from scratch using vanilla systems and Oblivion Remastered Script Extender (OBSE64). No other mods are required or bundled by design. Exact build compatibility and engine access remain unverified. Keep the base game, official expansions and original files intact.
+Build from scratch using vanilla systems and Oblivion Remastered Script Extender (OBSE64). No other mods are required or bundled by design. The current diagnostic targets Steam 1.512.105.0 and OBSE64 0.2.2. Keep the base game, official expansions and original files intact.
 
-**First task** — RB-001, establish the local development baseline. The documents describe intended behavior. Only results in the feasibility matrix backed by in-game evidence count as verified.
+See the [active story](docs/BACKLOG.md) before starting work. The original diagnostic DLL exercises startup only. It does not change combat, modify saves or collect player data.

@@ -1,5 +1,7 @@
 # Verification plan
 
+Start with the [Phase 0 runbook](PHASE0.md). Its startup and isolated host checks do not exercise the following gameplay tests.
+
 ## Controlled ankle test
 
 Use a separate profile, disposable pre-fight save, level ground, one player, one nonessential bandit and two swords. Fix starting position, stance, weapon, protection and condition unless varying that factor. Record versions, configuration, camera, build revision and trial ID. Establish baseline walk time over a marked route and capture uninjured gait. Reload between independent trials.
@@ -32,4 +34,4 @@ Repeat trials across frame rates and record counts, failures and exceptions. For
 - Test essential escorts, scripted deaths, arrests, Arena duels, guild progression, transformations and key main quest encounters. Track Shivering Isles and Knights of the Nine separately. A smoke test cannot establish full quest compatibility.
 - Verify restoration using only the mod-owned manifest. Never experiment on the player's primary save.
 
-Record results in [research](RESEARCH.md) and link the relevant [matrix](FEASIBILITY.md) entries. No gameplay tests have run at initialization.
+Record results in [research](RESEARCH.md) and link the relevant [matrix](FEASIBILITY.md) entries. T1–T7 remain pending.
