@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Realblivion · Swing comparison</title>
+<style>
+*{box-sizing:border-box}body{max-width:1800px;margin:auto;padding:3vw;background:#121718;color:#f5f1e9;font:16px/1.5 system-ui}
+h1,h2,p{margin:0 0 .6rem}h1{font:2.4rem Georgia,serif}h2{font:1.55rem Georgia,serif}small,b,output{color:#ebc084;font-variant-numeric:tabular-nums}
+small{letter-spacing:.14em}p,aside{color:#bbc5c1}main{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin:1.5rem 0}
+section{min-width:0;border-top:1px solid #586562;padding-top:1rem}figure{margin:1rem 0;position:relative;cursor:crosshair}
+img{width:100%;display:block}i{position:absolute;width:12px;height:12px;background:#101516;border:3px solid currentColor;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+button,select{border:1px solid #536260;border-radius:6px;color:inherit;background:#222c2c;padding:.55rem .8rem;font:inherit;cursor:pointer}
+button:hover,button:focus-visible{border-color:#efc593}input{accent-color:#e7b881;width:100%;cursor:pointer}nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:.65rem 0}
+output{margin-left:auto}footer{border-top:1px solid #586562;padding-top:1rem}li{font: .9rem/1.6 monospace}ul{padding-left:1.2rem}
+@media(max-width:850px){main{grid-template-columns:1fr}}
+</style>
+<small>REALBLIVION &nbsp; / &nbsp; PHASE 0</small>
+<h1>Compare two swings</h1>
+<p>Zero is the first sampled press. Check both labels against the images. A reaction or a change in the health bar is visual evidence only.</p>
+<nav><button id="sync">Align at press</button><button id="prev">Both −16 ms</button><button id="next">Both +16 ms</button><output id="time"></output></nav>
+<main></main>
+<footer>
+<p>Mark the first visible frame of each event. For pose checks, select a landmark and click the image. Use the target’s own left and right. Leave hidden points blank.</p>
+<p>Points use image pixels from the upper left. Timing includes capture gaps. These frames cannot establish world positions, simulation ticks or actual damage.</p>
+<button id="save">Save observations as JSON</button> <aside>Annotations stay in this tab until you save them.</aside>
+</footer>
+<template>
+<section>
+<h2></h2><aside></aside>
+<figure><img alt="Captured gameplay frame"></figure>
+<input aria-label="Frame" type="range" min="0">
+<nav><button data-step="-1">Previous</button><button data-step="1">Next</button><output></output></nav>
+<nav><select aria-label="Observed event"><option>Windup</option><option>Closest approach</option><option>Reaction</option><option>Health bar change</option><option>Recovery</option></select>
+<button class="mark">Mark event</button><button class="undo">Undo</button></nav>
+<nav><label>Landmark <select aria-label="Landmark" class="point"><option>Blade base</option><option>Blade tip</option><option>Left ankle</option><option>Right ankle</option></select></label></nav>
+<ul></ul>
+</section>
+</template>
+<script>
+const pair=__PAIR__;
+const ms=t=>(t/1000).toFixed(1)+' ms';
+const colors={'Blade base':'#ffd67b','Blade tip':'#fff','Left ankle':'#52ddef','Right ankle':'#ff8c82'};
+const notes=[[],[]];
+const panels=pair.map((s,n)=>{
+  const section=document.querySelector('template').content.firstElementChild.cloneNode(true);
+  document.querySelector('main').append(section);
+  const q=a=>section.querySelector(a), slider=q('input'), picture=q('img'), marks=notes[n];
+  q('h2').textContent=n?'02   Intended hit':'01   Intended miss';
+  q('aside').textContent='Press uncertainty '+ms(s.bracket_us)+' · Release '+ms(s.release_us)+' · Largest gap '+ms(s.max_gap_us);
+  slider.max=s.frames.length-1;
+  function show(i){
+    slider.value=i;
+    const [id,t]=s.frames[+slider.value];
+    picture.src=id+'.jpg';
+    q('output').textContent='Frame '+id+'  /  '+ms(t);
+    section.querySelectorAll('i').forEach(pin=>pin.remove());
+    q('ul').replaceChildren();
+    for(const m of marks){
+      const line=document.createElement('li');
+      line.textContent=m.label+' · '+ms(m.us)+' · #'+m.frame;
+      if(m.pixel){
+        line.textContent+=' ('+m.pixel.join(', ')+')';
+        line.style.color=colors[m.label];
+        if(m.frame===id){
+          const dot=document.createElement('i');
+          dot.style.cssText='color:'+colors[m.label]+';left:'+100*m.pixel[0]/m.size[0]+'%;top:'+100*m.pixel[1]/m.size[1]+'%';
+          q('figure').append(dot);
+        }
+      }
+      q('ul').append(line);
+    }
+  }
+  function add(label,extra){
+    const [frame,us]=s.frames[+slider.value];
+    marks.push({frame,us,label,...extra});show(slider.value);
+  }
+  q('.mark').onclick=()=>add(q('select').value,{});
+  q('.undo').onclick=()=>{marks.pop();show(slider.value)};
+  picture.onclick=e=>{
+    if(!picture.complete||!picture.naturalWidth)return;
+    const r=picture.getBoundingClientRect(), size=[picture.naturalWidth,picture.naturalHeight];
+    const pixel=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height].map((v,i)=>Math.min(size[i]-1,Math.floor(v*size[i])));
+    add(q('.point').value,{pixel,size});
+  };
+  slider.oninput=()=>show(slider.value);
+  section.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>show(+slider.value+Number(b.dataset.step)));
+  return t=>show(s.frames.reduce((best,f,i)=>Math.abs(f[1]-t)<Math.abs(s.frames[best][1]-t)?i:best,0));
+});
+let cursor=0;
+function align(time){
+  cursor=Math.max(-250000,Math.min(1400000,time));
+  panels.forEach(go=>go(cursor));
+  document.querySelector('#time').textContent='Nearest images to '+ms(cursor);
+}
+document.querySelector('#prev').onclick=()=>align(cursor-16000);
+document.querySelector('#next').onclick=()=>align(cursor+16000);
+document.querySelector('#sync').onclick=()=>align(0);
+document.querySelector('#save').onclick=()=>{
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify({pair,notes},null,2)],{type:'application/json'}));
+  link.download='observations.json'; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+align(0);
+</script>
+</html>
