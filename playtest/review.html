@@ -16,8 +16,9 @@ output{margin-left:auto}footer{border-top:1px solid #586562;padding-top:1rem}li{
 @media(max-width:850px){main{grid-template-columns:1fr}}
 </style>
 <small>REALBLIVION &nbsp; / &nbsp; PHASE 0</small>
-<h1>Compare two swings</h1>
-<p>Zero is the first sampled press. Check both labels against the images. A reaction or a change in the health bar is visual evidence only.</p>
+<h1>Review the encounter</h1>
+<p id="summary"></p>
+<p>Each view starts at its selected press. Check the images for a swing, block or miss. A click can be ignored by the game. Health bar motion is visual evidence only.</p>
 <nav><button id="sync">Align at press</button><button id="prev">Both −16 ms</button><button id="next">Both +16 ms</button><output id="time"></output></nav>
 <main></main>
 <footer>
@@ -27,29 +28,50 @@ output{margin-left:auto}footer{border-top:1px solid #586562;padding-top:1rem}li{
 </footer>
 <template>
 <section>
-<h2></h2><aside></aside>
+<nav><select class="choose" aria-label="Select press"></select><b></b></nav>
+<aside></aside><small class="nearby"></small>
 <figure><img alt="Captured gameplay frame"></figure>
 <input aria-label="Frame" type="range" min="0">
 <nav><button data-step="-1">Previous</button><button data-step="1">Next</button><output></output></nav>
-<nav><select aria-label="Observed event"><option>Windup</option><option>Closest approach</option><option>Reaction</option><option>Health bar change</option><option>Recovery</option></select>
+<nav><select class="event" aria-label="Observed event"><option>Windup</option><option>Closest approach</option><option>Reaction</option><option>Health bar change</option><option>Recovery</option><option>Miss</option><option>Block</option><option>No visible swing</option></select>
 <button class="mark">Mark event</button><button class="undo">Undo</button></nav>
 <nav><label>Landmark <select aria-label="Landmark" class="point"><option>Blade base</option><option>Blade tip</option><option>Left ankle</option><option>Right ankle</option></select></label></nav>
 <ul></ul>
 </section>
 </template>
 <script>
-const pair=__PAIR__;
-const ms=t=>(t/1000).toFixed(1)+' ms';
+const encounter=__ENCOUNTER__;
+const ms=t=>t==null?'unknown':(t/1000).toFixed(1)+' ms';
 const colors={'Blade base':'#ffd67b','Blade tip':'#fff','Left ankle':'#52ddef','Right ankle':'#ff8c82'};
-const notes=[[],[]];
-const panels=pair.map((s,n)=>{
+const notes=encounter.map(()=>[]);
+const count=encounter.length;
+document.querySelector('#summary').textContent=count+' sampled '+(count===1?'press':'presses')+' · Nearby presses occurred less than two seconds apart.';
+let cursor=0;
+const panels=encounter.slice(0,2).map((initial,n)=>{
   const section=document.querySelector('template').content.firstElementChild.cloneNode(true);
   document.querySelector('main').append(section);
-  const q=a=>section.querySelector(a), slider=q('input'), picture=q('img'), marks=notes[n];
-  q('h2').textContent=n?'02   Intended hit':'01   Intended miss';
-  q('aside').textContent='Press uncertainty '+ms(s.bracket_us)+' · Release '+ms(s.release_us)+' · Largest gap '+ms(s.max_gap_us);
-  slider.max=s.frames.length-1;
+  const q=a=>section.querySelector(a), slider=q('input'), picture=q('img'), choose=q('.choose');
+  let s=initial, marks=notes[n];
+  encounter.forEach((entry,i)=>choose.add(new Option('Press '+(i+1)+' · '+ms(entry.down_us),i)));
+  choose.selectedIndex=n;
+  function select(){
+    s=encounter[choose.selectedIndex];
+    marks=notes[choose.selectedIndex];
+    q('b').textContent=s.warnings.join(' · ')||'Isolated press';
+    q('aside').textContent='Press uncertainty '+ms(s.bracket_us)+' · Release '+(s.release_us<0?'unobserved':ms(s.release_us))+' · Largest gap '+ms(s.max_gap_us);
+    q('.nearby').textContent=s.nearby.map(([i,t])=>'#'+i+' '+(t>0?'+':'')+ms(t)).join('  /  ');
+    slider.max=Math.max(0,s.frames.length-1);
+    section.querySelectorAll('button,input').forEach(el=>el.disabled=!s.frames.length);
+    go(cursor);
+  }
   function show(i){
+    if(!s.frames.length){
+      picture.removeAttribute('src');
+      q('output').textContent='No images for this press';
+      section.querySelectorAll('i').forEach(pin=>pin.remove());
+      q('ul').replaceChildren();
+      return;
+    }
     slider.value=i;
     const [id,t]=s.frames[+slider.value];
     picture.src=id+'.jpg';
@@ -75,7 +97,7 @@ const panels=pair.map((s,n)=>{
     const [frame,us]=s.frames[+slider.value];
     marks.push({frame,us,label,...extra});show(slider.value);
   }
-  q('.mark').onclick=()=>add(q('select').value,{});
+  q('.mark').onclick=()=>add(q('.event').value,{});
   q('.undo').onclick=()=>{marks.pop();show(slider.value)};
   picture.onclick=e=>{
     if(!picture.complete||!picture.naturalWidth)return;
@@ -85,9 +107,15 @@ const panels=pair.map((s,n)=>{
   };
   slider.oninput=()=>show(slider.value);
   section.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>show(+slider.value+Number(b.dataset.step)));
-  return t=>show(s.frames.reduce((best,f,i)=>Math.abs(f[1]-t)<Math.abs(s.frames[best][1]-t)?i:best,0));
+  function go(t){show(s.frames.reduce((best,f,i)=>Math.abs(f[1]-t)<Math.abs(s.frames[best][1]-t)?i:best,0))}
+  choose.onchange=select;
+  select();
+  return go;
 });
-let cursor=0;
+if(count===1){
+  document.querySelector('main').style.gridTemplateColumns='1fr';
+  document.querySelectorAll('#prev,#next').forEach(b=>b.textContent=b.textContent.replace('Both ',''));
+}
 function align(time){
   cursor=Math.max(-250000,Math.min(1400000,time));
   panels.forEach(go=>go(cursor));
@@ -98,7 +126,7 @@ document.querySelector('#next').onclick=()=>align(cursor+16000);
 document.querySelector('#sync').onclick=()=>align(0);
 document.querySelector('#save').onclick=()=>{
   const link=document.createElement('a');
-  link.href=URL.createObjectURL(new Blob([JSON.stringify({pair,notes},null,2)],{type:'application/json'}));
+  link.href=URL.createObjectURL(new Blob([JSON.stringify({encounter,notes},null,2)],{type:'application/json'}));
   link.download='observations.json'; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 align(0);

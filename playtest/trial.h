@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <deque>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace rb {
@@ -13,34 +14,47 @@ constexpr Time spacing = 15 * ms;
 
 struct Frame {
     Time time;
-    std::vector<unsigned char> bgra;
+    std::vector<unsigned char> jpeg;
 };
 
-struct Swing {
+struct Press {
     Time lastUp{}, firstDown{}, firstUp{};
-    std::deque<Frame> frames;
 };
 
-class Pair {
+class Encounter {
     Time lastPoll{}, lastFrame{};
     bool held{};
-    Swing current;
-public:
-    std::vector<Swing> finished;
+    std::deque<Frame> pending;
+    std::size_t retainedBytes{};
 
-    bool done() const { return finished.size() == 2; }
+    void expire(Time now) {
+        while (!pending.empty() && pending.front().time < now - before) pending.pop_front();
+    }
+
+    void retain(Frame frame) {
+        retainedBytes += frame.jpeg.size();
+        frames.push_back(std::move(frame));
+    }
+public:
+    std::vector<Press> presses;
+    std::vector<Frame> frames;
+
+    bool limited() const { return retainedBytes >= 256 * 1024 * 1024 || presses.size() >= 128; }
+    bool done() const {
+        return limited() || (presses.size() >= 2 && lastFrame >= presses.back().firstDown + after);
+    }
 
     void poll(Time time, bool down) {
         if (done() || time <= lastPoll) throw std::runtime_error("Invalid input clock.");
-        if (down && !held) {
-            if (current.firstDown || (!finished.empty() && time - finished.back().firstDown < 2 * 1000 * ms))
-                throw std::runtime_error("Swings too close together. Wait at least two seconds.");
-            if (!lastPoll || current.frames.empty() || current.frames.front().time > time - 100 * ms)
-                throw std::runtime_error("No lead-in. Wait for the game capture border, then count one second.");
-            current.lastUp = lastPoll;
-            current.firstDown = time;
+        if (down && !held && lastPoll) {
+            presses.push_back({lastPoll, time, 0});
+            expire(time);
+            while (!pending.empty()) {
+                retain(std::move(pending.front()));
+                pending.pop_front();
+            }
         }
-        if (!down && held) current.firstUp = time;
+        if (!down && held && !presses.empty()) presses.back().firstUp = time;
         held = down;
         lastPoll = time;
     }
@@ -51,17 +65,23 @@ public:
 
     void add(Frame frame) {
         if (!wanted(frame.time)) return;
+        // Keep the union of all press windows. Earlier clicks remain visible
+        // even when a new press arrives during the previous recovery.
+        const bool active = !presses.empty() && lastFrame < presses.back().firstDown + after &&
+            frame.time <= presses.back().firstDown + after + before;
         lastFrame = frame.time;
-        auto& frames = current.frames;
-        const auto edge = (current.firstDown ? current.firstDown : lastFrame) - before;
-        while (!frames.empty() && frames.front().time < edge) frames.pop_front();
-        frames.push_back(std::move(frame));
-        if (current.firstDown && lastFrame - current.firstDown >= after) {
-            if (!current.firstUp) throw std::runtime_error("Use a single quick attack, then release.");
-            if (frames.size() < 8 || frames.front().time >= current.lastUp)
-                throw std::runtime_error("Too few frames around the click. Try borderless windowed mode.");
-            finished.push_back(std::move(current));
-            current = {};
+        if (active) {
+            // A late frame can still belong to the preceding press.
+            for (auto p = presses.rbegin(); p != presses.rend(); ++p) {
+                if (frame.time > p->firstDown + after + before) break;
+                if (frame.time >= p->firstDown - before) {
+                    retain(std::move(frame));
+                    break;
+                }
+            }
+        } else {
+            expire(lastFrame);
+            pending.push_back(std::move(frame));
         }
     }
 };

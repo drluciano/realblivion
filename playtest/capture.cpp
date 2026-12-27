@@ -32,6 +32,10 @@ rb::Time clockTime() {
 }
 
 struct Resolution { UINT width, height; };
+struct RawFrame {
+    rb::Time time;
+    std::vector<unsigned char> bgra;
+};
 
 // Copy only the window's content rectangle. Downsample on GPU before CPU readback.
 class Pixels {
@@ -82,7 +86,7 @@ public:
         check_hresult(gpu->CreateTexture2D(&desc, nullptr, staging.put()));
     }
 
-    rb::Frame read(ID3D11Texture2D* texture, rb::Time time) {
+    RawFrame read(ID3D11Texture2D* texture, rb::Time time) {
         D3D11_TEXTURE2D_DESC desc{};
         texture->GetDesc(&desc);
         if (desc.Width < source.width || desc.Height < source.height ||
@@ -95,7 +99,7 @@ public:
             context->CopySubresourceRegion(staging.get(), 0, 0, 0, 0, pyramid.get(), level, nullptr);
         }
         const UINT stride = saved.width * 4;
-        rb::Frame image{time, std::vector<unsigned char>(stride * saved.height)};
+        RawFrame image{time, std::vector<unsigned char>(stride * saved.height)};
         D3D11_MAPPED_SUBRESOURCE map{};
         check_hresult(context->Map(staging.get(), 0, D3D11_MAP_READ, 0, &map));
         for (UINT y = 0; y < saved.height; ++y)
@@ -105,7 +109,7 @@ public:
         return image;
     }
 
-    rb::Frame synthetic() {
+    RawFrame synthetic() {
         D3D11_TEXTURE2D_DESC desc{};
         desc.Width = source.width;
         desc.Height = source.height;
@@ -119,10 +123,12 @@ public:
     }
 };
 
-void jpeg(IWICImagingFactory* wic, IStream* file, Resolution size, const rb::Frame& src) {
+rb::Frame compress(IWICImagingFactory* wic, Resolution size, const RawFrame& src) {
+    com_ptr<IStream> stream;
+    check_hresult(CreateStreamOnHGlobal(nullptr, TRUE, stream.put()));
     com_ptr<IWICBitmapEncoder> encoder;
     check_hresult(wic->CreateEncoder(GUID_ContainerFormatJpeg, nullptr, encoder.put()));
-    check_hresult(encoder->Initialize(file, WICBitmapEncoderNoCache));
+    check_hresult(encoder->Initialize(stream.get(), WICBitmapEncoderNoCache));
     com_ptr<IWICBitmapFrameEncode> frame;
     check_hresult(encoder->CreateNewFrame(frame.put(), nullptr));
     check_hresult(frame->Initialize(nullptr));
@@ -137,32 +143,46 @@ void jpeg(IWICImagingFactory* wic, IStream* file, Resolution size, const rb::Fra
     check_hresult(frame->WritePixels(size.height, size.width * 3, bytes, rgb.data()));
     check_hresult(frame->Commit());
     check_hresult(encoder->Commit());
+    STATSTG stat{};
+    check_hresult(stream->Stat(&stat, STATFLAG_NONAME));
+    if (!stat.cbSize.QuadPart || stat.cbSize.QuadPart > 16 * 1024 * 1024)
+        throw std::runtime_error("Unexpected JPEG size.");
+    rb::Frame result{src.time, std::vector<unsigned char>(stat.cbSize.LowPart)};
+    check_hresult(stream->Seek({}, STREAM_SEEK_SET, nullptr));
+    ULONG copied{};
+    check_hresult(stream->Read(result.jpeg.data(), stat.cbSize.LowPart, &copied));
+    if (copied != stat.cbSize.LowPart) throw std::runtime_error("Incomplete JPEG.");
+    return result;
 }
 
-void save(const fs::path& out, const rb::Pair& pair, Resolution size, IWICImagingFactory* wic) {
-    if (!pair.done() || !fs::create_directory(out)) throw std::runtime_error("Need a fresh trial folder.");
-    std::ofstream csv;
-    csv.exceptions(std::ios::failbit | std::ios::badbit);
-    csv.open(out / "frames.csv");
-    csv << "swing,frame,us,bracket_us,release_us,down_us\n";
-    const auto origin = pair.finished.front().firstDown;
-    unsigned index = 0, trial = 0;
-    for (const auto& swing : pair.finished) {
-        ++trial;
-        for (const auto& f : swing.frames) {
-            com_ptr<IWICStream> stream;
-            check_hresult(wic->CreateStream(stream.put()));
-            check_hresult(stream->InitializeFromFilename((out / (std::to_string(index) + ".jpg")).c_str(),
-                GENERIC_WRITE));
-            jpeg(wic, stream.get(), size, f);
-            csv << trial << ',' << index++ << ',' << (f.time - swing.firstDown) / 10 << ','
-                << (swing.firstDown - swing.lastUp) / 10 << ',' << (swing.firstUp - swing.firstDown) / 10
-                << ',' << (swing.firstDown - origin) / 10 << '\n';
-        }
-        std::cout << "Swing " << trial << " at " << (swing.firstDown - origin) / rb::ms
-                  << " ms, " << swing.frames.size() << " frames.\n";
+void save(const fs::path& out, const rb::Encounter& fight) {
+    if (fight.presses.empty()) throw std::runtime_error("No left click sampled. Check the attack binding.");
+    if (fight.frames.empty()) throw std::runtime_error("No game images. Try borderless windowed mode.");
+    if (!fs::create_directory(out)) throw std::runtime_error("Need a fresh trial folder.");
+    const auto origin = fight.presses.front().firstDown;
+    std::ofstream inputs, frames;
+    inputs.exceptions(std::ios::failbit | std::ios::badbit);
+    frames.exceptions(std::ios::failbit | std::ios::badbit);
+    inputs.open(out / "presses.csv");
+    inputs << "down_us,bracket_us,release_us\n";
+    for (const auto& p : fight.presses) {
+        inputs << (p.firstDown - origin) / 10 << ',' << (p.firstDown - p.lastUp) / 10 << ','
+               << (p.firstUp ? (p.firstUp - p.firstDown) / 10 : -1) << '\n';
     }
-    csv.close();
+    inputs.close();
+    frames.open(out / "frames.csv");
+    frames << "frame,us\n";
+    unsigned index = 0;
+    for (const auto& f : fight.frames) {
+        std::ofstream image;
+        image.exceptions(std::ios::failbit | std::ios::badbit);
+        image.open(out / (std::to_string(index) + ".jpg"), std::ios::binary);
+        image.write(reinterpret_cast<const char*>(f.jpeg.data()), static_cast<std::streamsize>(f.jpeg.size()));
+        image.close();
+        frames << index++ << ',' << (f.time - origin) / 10 << '\n';
+    }
+    frames.close();
+    std::cout << "Saved " << fight.presses.size() << " button presses and " << index << " unique images.\n";
 }
 
 bool down(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
@@ -206,9 +226,9 @@ HWND waitForTest(const fs::path& exe) {
 
 void record(const fs::path& exe, const fs::path& folder, IWICImagingFactory* wic) {
     if (!cap::GraphicsCaptureSession::IsSupported()) throw std::runtime_error("Window capture unavailable.");
-    std::cout << "Waiting up to 3 minutes. In Oblivion press F8, wait one second, miss once,\n"
-                 "wait at least two seconds, then hit once. Stay in game two more seconds.\n"
-                 "F8 again or switching away during capture discards the pair.\n" << std::flush;
+    std::cout << "In Oblivion press F8 within 3 minutes. Wait a second, swing wide, then fight normally.\n"
+                 "Stay in the game for two seconds after the fight. F8 again or losing focus cancels.\n"
+                 "Recording stops after a pause following two or more clicks, or at 30 seconds.\n" << std::flush;
     const auto window = waitForTest(exe);
     const auto pid = owner(window);
     auto interop = winrt::get_activation_factory<cap::GraphicsCaptureItem, IGraphicsCaptureItemInterop>();
@@ -219,41 +239,52 @@ void record(const fs::path& exe, const fs::path& folder, IWICImagingFactory* wic
     auto pool = cap::Direct3D11CaptureFramePool::CreateFreeThreaded(pixels.device,
         dx::DirectXPixelFormat::B8G8R8A8UIntNormalized, 3, size);
     auto session = pool.CreateCaptureSession(item);
-    rb::Pair pair;
+    rb::Encounter fight;
     const auto start = clockTime();
     bool released = false;
     if (!gameWindow(window, exe) || owner(window) != pid) throw std::runtime_error("Game window changed.");
     session.StartCapture();
-    while (!pair.done()) {
+    while (!fight.done()) {
         if (GetForegroundWindow() != window || owner(window) != pid || IsIconic(window))
-            throw std::runtime_error("Game lost focus. Capture discarded.");
+            throw std::runtime_error("Game lost focus. No images saved.");
         if (!down(VK_F8)) released = true;
-        else if (released) throw std::runtime_error("Cancelled. Capture discarded.");
+        else if (released) throw std::runtime_error("Cancelled. No images saved.");
         const bool attack = down(VK_LBUTTON);
         const auto now = clockTime();
-        if (now - start > 30000 * rb::ms) throw std::runtime_error("30 second timeout. Capture discarded.");
-        pair.poll(now, attack);
+        if (now - start > 30000 * rb::ms) break;
+        fight.poll(now, attack);
         if (auto frame = pool.TryGetNextFrame()) {
             const auto t = frame.SystemRelativeTime().count();
             if (t < start - 100 * rb::ms || t > now + 100 * rb::ms)
                 throw std::runtime_error("Capture and input clocks disagree.");
-            if (frame.ContentSize() != size) throw std::runtime_error("Window resized. Capture discarded.");
-            if (pair.wanted(t)) {
+            if (frame.ContentSize() != size) throw std::runtime_error("Window resized. No images saved.");
+            if (fight.wanted(t)) {
                 auto access = frame.Surface().as<Windows::Graphics::DirectX::Direct3D11::IDirect3DDxgiInterfaceAccess>();
                 com_ptr<ID3D11Texture2D> texture;
                 check_hresult(access->GetInterface(__uuidof(ID3D11Texture2D), texture.put_void()));
-                pair.add(pixels.read(texture.get(), t));
+                fight.add(compress(wic, pixels.saved, pixels.read(texture.get(), t)));
             }
             frame.Close();
         } else Sleep(1);
     }
     session.Close();
     pool.Close();
-    std::cout << "Capture stopped. Encoding both swings locally.\n" << std::flush;
-    save(folder, pair, pixels.saved, wic);
+    if (!fight.done() || fight.limited()) std::cout << "Capture limit reached. Check the final window.\n";
+    save(folder, fight);
 }
 
 void require(bool ok) { if (!ok) throw std::runtime_error("Synthetic trial failed."); }
+
+rb::Encounter simulate(const std::vector<int>& clicks, int steps, int duration = 50) {
+    rb::Encounter fight;
+    for (int i = 1; !fight.done() && i <= steps; ++i) {
+        bool attack = false;
+        for (int click : clicks) if (i >= click && i < click + duration) attack = true;
+        fight.poll(i * rb::ms, attack);
+        if (i % 16 == 0) fight.add({i * rb::ms, {}});
+    }
+    return fight;
+}
 
 void selfTest(IWICImagingFactory* wic, const wchar_t* fixture) {
     for (auto width : {64u, 1920u, 3840u}) {
@@ -261,44 +292,51 @@ void selfTest(IWICImagingFactory* wic, const wchar_t* fixture) {
         const auto f = pixels.synthetic();
         require(f.bgra.size() == pixels.saved.width * pixels.saved.height * 4);
         require(f.bgra.at(0) == 128 && f.bgra.at(1) == 64 && f.bgra.at(2) == 32);
-        com_ptr<IStream> stream;
-        check_hresult(CreateStreamOnHGlobal(nullptr, TRUE, stream.put()));
-        jpeg(wic, stream.get(), pixels.saved, f);
-        STATSTG stat{};
-        check_hresult(stream->Stat(&stat, STATFLAG_NONAME));
-        require(stat.cbSize.QuadPart > 100);
+        const auto result = compress(wic, pixels.saved, f);
+        require(result.jpeg.size() > 100 && result.jpeg[0] == 255 && result.jpeg[1] == 216);
     }
-    rb::Pair pair;
-    for (int i = 1; !pair.done() && i < 5000; ++i) {
-        pair.poll(i * rb::ms, (i >= 500 && i < 550) || (i >= 3000 && i < 3065));
-        if (i % 16 == 0) pair.add({i * rb::ms, {}});
+    const auto isolated = simulate({500, 3000}, 5000);
+    require(isolated.done() && isolated.presses.size() == 2 && isolated.frames.size() == 208);
+    for (const auto& f : isolated.frames)
+        require(f.time <= 1904 * rb::ms || f.time >= 2750 * rb::ms);
+    const std::vector<int> clicks{500, 3000, 3320, 3690, 3980, 4380};
+    auto fight = simulate(clicks, 6000);
+    require(fight.done() && fight.presses.size() == clicks.size());
+    for (size_t i = 0; i < clicks.size(); ++i) {
+        const auto& p = fight.presses[i];
+        require(p.firstDown == clicks[i] * rb::ms && p.firstUp == p.firstDown + 50 * rb::ms);
     }
-    require(pair.done() && pair.finished[1].firstUp == 3065 * rb::ms);
+    rb::Time previous{};
+    for (const auto& f : fight.frames) {
+        require(f.time > previous);
+        previous = f.time;
+    }
+    require(previous >= fight.presses.back().firstDown + rb::after);
+    require(fight.frames.front().time == 256 * rb::ms);
+    require(simulate({500, 700, 940}, 3000).presses.size() == 3);
+    require(simulate({}, 3000).frames.empty());
+    require(!simulate({500}, 3000).done());
+    const auto held = simulate({500, 3000}, 5000, 1800);
+    require(held.done() && held.presses.back().firstUp == 0);
+    const auto partial = simulate({50, 350}, 600);
+    require(!partial.done() && partial.presses.size() == 2 && !partial.frames.empty());
+    rb::Encounter capped;
+    for (int i = 1; i <= 256; ++i) capped.poll(i * rb::ms, i % 2 == 0);
+    require(capped.limited() && capped.presses.size() == 128);
+    rb::Encounter stalled;
+    stalled.poll(rb::ms, false);
+    stalled.poll(500 * rb::ms, true);
+    stalled.add({520 * rb::ms, {}});
+    stalled.add({3000 * rb::ms, {}});
+    require(stalled.frames.size() == 1);
     if (fixture) {
-        for (auto& swing : pair.finished)
-            for (auto& f : swing.frames)
-                f.bgra.assign(64 * 36 * 4, static_cast<BYTE>((f.time / rb::ms) % 256));
-        save(fixture, pair, {64, 36}, wic);
+        for (auto& f : fight.frames) {
+            const auto shade = static_cast<BYTE>((f.time / rb::ms) % 256);
+            f = compress(wic, {64, 36}, {f.time, std::vector<unsigned char>(64 * 36 * 4, shade)});
+        }
+        save(fixture, fight);
     }
-    for (auto& s : pair.finished) {
-        require(s.frames.size() > 95 && s.frames.front().time < s.lastUp);
-        require(s.frames.front().time >= s.firstDown - rb::before);
-        require(s.frames.back().time >= s.firstDown + rb::after);
-    }
-    for (int failure : {0, 1, 2, 3}) {
-        rb::Pair bad;
-        bool rejected = false;
-        try {
-            for (int i = 1; i < 2000; ++i) {
-                bad.poll(i * rb::ms, (i == 500 || (i == 700 && failure == 1) ||
-                    (failure == 2 && i >= 500) || (failure == 0 && i == 1)));
-                if (i % 16 == 0 && (failure != 3 || i == 400 || i >= 1900))
-                    bad.add({i * rb::ms, {}});
-            }
-        } catch (const std::runtime_error&) { rejected = true; }
-        require(rejected);
-    }
-    std::cout << "PASS synthetic D3D11, JPEG, paired swings and invalid controls\n";
+    std::cout << "PASS synthetic D3D11, JPEG, isolated pair, rapid follow-ups, hold and partial capture\n";
 }
 }
 
