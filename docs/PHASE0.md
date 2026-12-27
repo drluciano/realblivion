@@ -121,6 +121,16 @@ To attribute damage, find an independently validated state change for the same a
 
 This menu-only experiment requires a fresh OBSE64 launch. Leave it out of the two-swing test. Use only the exact R01 shipping SHA-256 and the tested extender. With the game closed, verify the master order, zero plugins and the shipping digest against [R01](RESEARCH.md). Build and pass both isolated tests first.
 
+### Player-run shortcut
+
+On the reviewed Steam installation with both isolated tests passed, use **Survey.cmd** in the project root. Close Oblivion, leave Steam open and keep the command window open. Type **Y** and press Enter to install the temporary diagnostic and start OBSE64. At the full menu, quit without loading a character. Wait for the game to close and press Enter in the command window. This checks the report and removes the test copy. A new report still needs technical review.
+
+The shortcut checks the exact game and extender fingerprints, plugin count and master order. It expects the survey build under `build/discovery` and the default Documents log path. Run `python -B tools/menu_survey.py` for read-only preflight. A mismatch stops the shortcut. Inspect it before changing the configuration.
+
+An interrupted test can leave `build/pending-survey.json`. With the game closed, rerun **Survey.cmd** for cleanup only. It verifies file identity and SHA-256 before removal. If the file differs or the record is invalid, preserve both for inspection. Only empty directories created for this test are eligible for removal. A clean install check still needs the separate zero-plugin launch from section 3 to confirm startup.
+
+### Manual procedure
+
 1. Copy only the newly built `RealblivionSurvey.dll` to `Win64/OBSE/Plugins`. Refuse an existing destination. Record its hash. Keep the earlier `RealblivionProbe.dll` out of this run.
 2. Record a UTC checkpoint with `python tools/phase0.py`. Start the loader, reach the menu, exit without loading a character and inspect the new `RealblivionSurvey-*.txt` beside the runtime log.
 3. Run `python tools/phase0.py --check survey --since $before --binary build/discovery/RealblivionSurvey.dll` using the actual build path and checkpoint. This verifies installation and loader evidence. Separately confirm the fresh survey file and inspect its status. A missing report, invalid table or changed table leaves the mapping unverified.

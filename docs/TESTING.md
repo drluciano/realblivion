@@ -10,6 +10,7 @@ The owner plays the game. The developer builds the diagnostics and reviews the r
 |---|---|
 | Deliberate miss then one landed hit | The proposed damage signal also fires on the miss, refers to another actor or cannot distinguish a block. |
 | Survey at the menu | Invalid table, changed identity or no supported owner. Preserve the result and recheck the SDK mapping. A partial snapshot cannot rule out a function. |
+| Survey shortcut | Cancellation stages a file, a conflict overwrites a DLL, a stale report passes or cleanup removes an unrelated file. Interrupt a synthetic trial and confirm recovery never relaunches. |
 | Sided pose | A missing landmark resolves to the root, the sides swap on a camera turn, or frames refer to different actors or times. |
 | Rapid follow-ups | A later click discards the initial miss, makes the window look isolated, or gets counted as a hit without a visible swing. |
 | Offline HUD review | A lone bright sample becomes a flash, one flash is counted per overlapping press, the sneak eye alone qualifies, or missing images and a hidden bar read as zero. Recheck the red and white strokes separately. |

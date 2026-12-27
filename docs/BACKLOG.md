@@ -9,7 +9,7 @@
 | RB-003 | Active. R10 captured an isolated opening swing and a Goblin fight. Eight reticle flashes preceded visible bar reductions. | Survey candidate owners. Correlate one isolated attack with a health change on the same actor, using a miss and a block as controls. |
 | RB-004 | The viewer supports manual image landmarks. The survey includes candidate bone and socket functions. | Establish actor and mesh identity, live transforms, timing and invalid-name controls in both views. |
 
-See [runs R01–R10](RESEARCH.md) and the [local reproduction procedure](PHASE0.md). The owner runs all playtests. All stories after discovery remain unstarted.
+See [runs R01–R11](RESEARCH.md) and the [local reproduction procedure](PHASE0.md). The owner runs all playtests. All stories after discovery remain unstarted.
 
 ## Discovery and first encounter
 

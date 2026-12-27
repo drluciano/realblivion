@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 2026-12-26 · Menu survey shortcut
+
+- Added a player-run launcher for the optional metadata check. It verifies the reviewed installation, records its temporary DLL and checks file identity before cleanup. The live survey is pending.
+
 ### 2026-12-26 · First recorded encounter
 
 - Verified the revised recorder on a player-run fight with rapid follow-ups. The isolated opening swing survived.

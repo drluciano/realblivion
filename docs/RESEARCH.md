@@ -106,6 +106,12 @@ Each count is the median of three images ending at the indicated sample. The lat
 
 **Result.** F03a verified for recording and reviewing this encounter only. The offline reader reproduced eight groups from the same images. No game files were changed by either tool. F03 remains experimental. Run the menu survey in R08 to identify candidate owners. Then compare a target-specific health transition and a visible X on a shared clock with an isolated miss, unblocked strike and block. Reject signals that refer to another actor or also fire on a miss without a health change.
 
+### R11 · RB-003 · Menu survey preparation
+
+The [player-run shortcut](../Survey.cmd) passed its read-only preflight on the R01 installation. Both isolated plugin contracts passed. On a temporary Windows fixture, creating a hard link was denied. Staging now uses a same-directory rename on Windows, which refused an existing destination. The test suite exercised cancellation, a failed loader, an interrupted run, new and stale reports, cleanup and preservation of unrelated or replaced files. Those tests used synthetic files and a mock launcher.
+
+No live survey result has been collected. The next experiment is one owner-operated OBSE64 launch to the menu without loading a character. Compare fresh loader evidence with the survey status and candidate class names. A changing or invalid table prevents accepting those names. A partial snapshot can miss functions. Even a complete list cannot identify an individual hit or prove which system owns damage.
+
 ## Investigation order
 
 | Probe | Question and experiment | Evidence to preserve |

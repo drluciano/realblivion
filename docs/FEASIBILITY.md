@@ -1,6 +1,6 @@
 # Feasibility matrix
 
-A design decision establishes intent only. [Runs R01–R10 and probe procedures](RESEARCH.md) and [acceptance tests](TESTING.md) define the evidence. Initial review on 2026-12-26.
+A design decision establishes intent only. [Runs R01–R11 and probe procedures](RESEARCH.md) and [acceptance tests](TESTING.md) define the evidence. Initial review on 2026-12-26.
 
 | ID | Capability | Status | Story | Evidence needed next |
 |---|---|---|---|---|
