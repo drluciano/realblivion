@@ -2,7 +2,7 @@
 
 A first-person combat and immersion overhaul in development for **The Elder Scrolls IV: Oblivion Remastered**.
 
-**Phase 0 · Ready for the first paired swing test.** The startup and rollback checks passed. The [playtest launcher](docs/PHASE0.md#4-compare-two-swings) records two short game-window sequences for local comparison. We still need to establish damage timing and live blade and ankle positions.
+**Phase 0 · Sword encounter test.** The startup and rollback checks passed. The [playtest launcher](docs/PHASE0.md#4-compare-two-swings) keeps rapid follow-up attacks for local review. The next test compares a deliberate miss with a visible hit. Damage timing and live blade and ankle positions remain open.
 
 The first gameplay experiment is a sword strike to a bandit's ankle. Can we distinguish a hit from a near miss, get the right leg to buckle, and see the injury change how the bandit fights after getting back up?
 

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 2026-12-26 · Follow-up attacks
+
+- Fixed a recorder failure that discarded an entire trial when attacks came close together. Each sampled press has its own timing and can share images with other presses.
+- Added selectable press comparisons, warnings for nearby or incomplete inputs and a local error log. The original two-swing captures remain readable.
+
 ### 2026-12-26 · Paired swing diagnostics
 
 - Added a player-operated Windows recorder and a local viewer for input timing, visual events and visible blade and ankle points. The recorder needs no game restart.

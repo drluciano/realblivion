@@ -71,14 +71,14 @@ This test uses the running Steam game. It needs no console commands, game change
 
 1. Double-click **Playtest.cmd** in the project root and return to the game. The launcher checks the shipping hash and waits up to three minutes. If the recorder is missing, see the build commands below.
 2. Press **F8** once in the game. Wait one second for capture to start. Use an unbound F8 and the default left mouse attack.
-3. Tap once to swing just wide. Wait at least two seconds. Aim at the same target and tap once to land a clean hit. Stay in the game for another two seconds. No additional attacks.
-4. Return to the launcher. It should show two rows of timing results. Report any block, extra attacker, camera change or unintended action. A different target or a visibly changed stance can make the pair inconclusive.
+3. Swing just wide once. Give it a moment if safe, then fight normally. Follow-up attacks are fine. Stay in the game for two seconds after your last swing.
+4. Check the launcher for the number of presses and images saved. Report any block, extra attacker, camera change or unintended action. A different target or a visibly changed stance can make a comparison inconclusive.
 
-Switching away during capture, pressing F8 again after release or reaching 30 seconds cancels the run. No input is sent to the game. If the trial fails, read the reason in the launcher. Try borderless windowed mode for a missing image stream. SDR is preferable for evaluating colors. HDR may clip. Do not change the resolution during capture.
+Once at least two presses have been sampled, the first retained frame 1.4 seconds or more after the latest press ends recording. Later attacks are outside this trial. The recorder also stops at 30 seconds, 128 presses or 256 MiB of retained JPEGs and attempts to save available windows. Switching away during capture or pressing F8 again cancels and discards images. No input is sent to the game. A capture error leaves a private log in `build/playtests`. Try borderless windowed mode for a missing image stream. SDR is preferable for evaluating colors. HDR may clip. Keep the same resolution during capture.
 
-The native tool targets the foreground game window by executable path. F8 arms a short rolling buffer in memory. It samples only F8 and the left button while the game is focused. It saves two image sequences from about 250 ms before each press through the first retained frame at least 1,400 ms later. In-game overlays may be visible. There is no sound capture or upload.
+The native tool targets the foreground game window by executable path. F8 arms a short rolling buffer in memory. It samples only F8 and the left button while the game is focused. It keeps about 250 ms before each press through the first retained frame at least 1,400 ms later. Overlapping windows share the same images. In-game overlays may be visible. There is no sound capture or upload.
 
-The locally ignored `build/playtests/<UTC run>/` holds JPEGs, `frames.csv`, `build.json` and `review.html`. Open the page locally to compare images aligned by time, mark events and annotate blade base, tip and anatomical ankles. The optional JSON export contains numeric data and labels. Keep all trials private. Remove only the selected trial folder to discard a result.
+The locally ignored `build/playtests/<UTC run>/` holds JPEGs, `presses.csv`, `frames.csv`, `build.json` and `review.html`. Select any two presses in the local page to compare images aligned by time, mark events and annotate blade base, tip and anatomical ankles. Each press retains its own notes. The optional JSON export contains numeric data and labels. Keep all trials private. Remove only the selected trial folder to discard a result.
 
 ### Build the recorder once
 
@@ -96,7 +96,9 @@ The last command reads stock script records and prints aggregate counts. The tes
 
 ### Interpret the evidence
 
-The first sampled button-down is time zero for each swing. `bracket_us` measures the interval since the last up sample. `release_us` is the first sampled release relative to the press. `down_us` measures the separation from the first press. `us` is the frame's relative capture timestamp in microseconds. Input polling and capture use the Windows performance counter clock. The recorder retains images at least 15 ms apart and may skip frames. Its image intervals cannot establish game frame times or simulation ticks. For performance, gather independent matched frame presentation measurements with the recorder off and on.
+In version 2, the first sampled press is the common origin for `down_us` in the input file and `us` in the image file. The viewer shifts each window to its own press. All times in the CSVs are microseconds. `bracket_us` measures the interval since the last up sample. `release_us` is relative to its press, with −1 indicating an unobserved release. The viewer marks presses less than two seconds apart as nearby. Check whether the visible event could belong to a different click. An ignored or buffered input may have no distinct swing.
+
+Input polling and capture use the Windows performance counter clock. The recorder retains images at least 15 ms apart and may skip frames. Its image intervals cannot establish game frame times or simulation ticks. For performance, gather independent matched frame presentation measurements with the recorder off and on.
 
 Use a disposable scene with one identifiable target. Record a miss and a hit with the same weapon, camera, starting distance and target posture. Capture the start of input, visible windup, nearest approach, first reaction and any independently observable health change. Keep a shared clock and record frame duration. Treat timing from video as presentation evidence only.
 

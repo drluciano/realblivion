@@ -75,6 +75,12 @@ The R01 shipping file contained names including `RunPawnMeleeHitDetection`, `Sen
 
 The [survey](../plugin/survey.cpp) checks for a consistent name pool and indexed objects, then reports matching function and class names. The isolated DLL and synthetic table tests passed, including unavailable, unrelated and changing entries. The original probe rebuilt with its prior CMake digest. Neither new live survey output nor a health transition has been observed. Try one menu-only survey, then validate the owning actor and clock before choosing an observation point. Missing candidates in a partial startup sample cannot establish infeasibility.
 
+### R09 · RB-003 · Follow-up attacks during the first player trial
+
+On 2026-12-26 the player reported landing roughly four or five hits to finish an encounter. The original recorder exited with `Swings too close together`. Its output directory was empty. The recording stopped before writing the in-memory pair because a follow-up arrived inside the active window or less than two seconds after the previous press. No images, actual input count, target identity or contact timing survived. This is a recording failure. The reported hit count cannot establish a damage event.
+
+The revised recorder keeps individual press times and a shared sequence of compressed frames. The review page flags nearby presses and preserves other windows when an input is incomplete. Replaying one isolated press followed by five presses at 290–400 ms intervals within the burst yielded six selectable windows and 295 unique images. The separate isolated-pair test retained 208 images. Both runs used synthetic data. The new encoder runs during sampling, so check actual input uncertainty and image gaps on the next live attempt. The player can finish combat normally. Exclude ambiguous overlaps from damage attribution.
+
 ## Investigation order
 
 | Probe | Question and experiment | Evidence to preserve |
