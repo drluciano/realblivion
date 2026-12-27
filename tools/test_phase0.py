@@ -4,7 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from phase0 import EXE, LOADER, ORDER, PROBE, RUNTIME, check_install, check_log, inventory, master_first
+from phase0 import EXE, LOADER, ORDER, PROBE, RUNTIME, SHIPPING, SURVEY
+from phase0 import check_install, check_log, inventory, master_first
 
 SINCE = datetime(2025, 1, 1, tzinfo=timezone.utc)
 HEADER = "OBSE64 runtime: initialize (version = 0.2.2 12000690 2025-01-02 00:00:00, os = test)\n"
@@ -15,6 +16,15 @@ END = "init complete\ndispatch message (2) to plugin listeners\n"
 
 
 class LogTest(unittest.TestCase):
+    def test_survey_is_independent(self):
+        survey = (PRE + LOAD + OK + END).replace("RealblivionProbe", "RealblivionSurvey")
+        self.assertEqual(check_log(survey, "survey", SINCE).day, 2)
+        for mode in ("extender", "probe", "rollback"):
+            with self.assertRaises(ValueError):
+                check_log(survey, mode, SINCE)
+        with self.assertRaises(ValueError):
+            check_log(PRE + LOAD + OK + END, "survey", SINCE)
+
     def test_ordered_runs(self):
         self.assertEqual(check_log(PRE + LOAD + OK + END, "probe", SINCE).day, 2)
         for mode in ("extender", "rollback"):
@@ -84,6 +94,16 @@ class InventoryTest(unittest.TestCase):
                 check_install(inventory(game), "rollback", None, installed)
             installed.unlink()
             check_install(inventory(game), "rollback", None, installed)
+            survey = plugins / SURVEY
+            survey.write_bytes(binary.read_bytes())
+            state = inventory(game)
+            with self.assertRaises(ValueError):
+                check_install(state, "survey", binary, survey)
+            state["shipping_sha256"] = SHIPPING
+            check_install(state, "survey", binary, survey)
+            with self.assertRaises(ValueError):
+                check_install(state, "probe", binary, survey)
+            survey.unlink()
             (plugins / "Extra.dll").touch()
             with self.assertRaises(ValueError):
                 check_install(inventory(game), "extender", None, installed)

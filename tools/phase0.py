@@ -1,4 +1,4 @@
-"""Read-only RB-001/002 checks for the Windows Steam build. Python 3.10+."""
+"""Read-only Phase 0 checks for the Windows Steam build. Python 3.10+."""
 import argparse
 import hashlib
 import mmap
@@ -10,7 +10,10 @@ from datetime import datetime, timezone
 
 VERSION = "1.512.105.0"
 BUILD = "19115871"
+SHIPPING = "b7be7e6ebe9424f6fdf274f5e7a59372de103e043ab5b66c60e021c0c89df457"
 PROBE = "RealblivionProbe.dll"
+SURVEY = "RealblivionSurvey.dll"
+PLUGINS = {"probe": PROBE, "survey": SURVEY}
 RUNTIME = "obse64_1_512_105.dll"
 LOADER = "obse64_loader.exe"
 EXE = "OblivionRemastered-Win64-Shipping.exe"
@@ -69,6 +72,7 @@ def inventory(game):
         "other_extender_runtimes": sum(p.name.lower() != RUNTIME for p in exe_dir.glob("obse64_*.dll")),
         "plugin_count": len(dlls),
         "probe": PROBE.lower() in dlls,
+        "survey": SURVEY.lower() in dlls,
     }
 
 
@@ -79,11 +83,14 @@ def check_install(state, mode, binary, installed):
         raise ValueError("Unreviewed game build. Check compatibility before launching.")
     if not state["loader"] or not state["runtime"] or state["other_extender_runtimes"]:
         raise ValueError("Expected the OBSE64 loader and only the 1.512.105 runtime.")
-    probe = mode == "probe"
-    if state["plugin_count"] != int(probe) or state["probe"] != probe:
+    if mode == "survey" and state["shipping_sha256"] != SHIPPING:
+        raise ValueError("Survey requires the exact reviewed shipping executable.")
+    if state["plugin_count"] != int(mode in PLUGINS) or any(
+            state[name] != (mode == name) for name in PLUGINS):
         raise ValueError("Unexpected set of OBSE plugin DLLs for this run.")
-    if probe and (binary is None or not binary.is_file() or digest(binary) != digest(installed)):
-        raise ValueError("Supply the matching local DLL with --binary to verify the deployed probe.")
+    if mode in PLUGINS and (binary is None or not binary.is_file() or
+                           installed.name != PLUGINS[mode] or digest(binary) != digest(installed)):
+        raise ValueError("Supply the matching original DLL with --binary.")
 
 
 def check_log(text, mode, since):
@@ -96,15 +103,17 @@ def check_log(text, mode, since):
     if launched <= since or launched > datetime.now(timezone.utc):
         raise ValueError("Runtime log is stale or dated in the future.")
     sequence = [r"OBSE64 runtime: initialize", r"\bpreinit complete\b"]
-    if mode == "probe":
-        sequence += [r'\bloading plugin "RealblivionProbe"',
-                     r"plugin RealblivionProbe\.dll \(00000001 RealblivionProbe 00000001\) loaded correctly"]
-    elif "realblivionprobe" in text.lower():
-        raise ValueError("Probe still referenced in an extender-only log.")
-    if text.count("loaded correctly") != int(mode == "probe"):
+    for name, dll in PLUGINS.items():
+        stem = Path(dll).stem
+        if mode == name:
+            sequence += [rf'\bloading plugin "{stem}"',
+                         rf"plugin {re.escape(dll)} \(00000001 {stem} 00000001\) loaded correctly"]
+        elif stem.lower() in text.lower():
+            raise ValueError("Unexpected diagnostic in runtime log.")
+    if text.count("loaded correctly") != int(mode in PLUGINS):
         raise ValueError("Unexpected number of successful plugins.")
     scanned = re.findall(r"\bchecking plugin (.+)", text)
-    if any(mode != "probe" or name.strip().lower() != PROBE.lower() for name in scanned):
+    if any(mode not in PLUGINS or name.strip().lower() != PLUGINS[mode].lower() for name in scanned):
         raise ValueError("Unexpected plugin scanned during this launch.")
     # Both failed launches reached init complete before crashing while loading forms.
     sequence += [r"\binit complete\b", r"dispatch message \(2\) to plugin listeners"]
@@ -120,8 +129,8 @@ def check_log(text, mode, since):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--game", type=Path, help="Steam game root, auto-detected by default")
-    parser.add_argument("--check", choices=["extender", "probe", "rollback"])
-    parser.add_argument("--binary", type=Path, help="Original build output for the probe run")
+    parser.add_argument("--check", choices=["extender", *PLUGINS, "rollback"])
+    parser.add_argument("--binary", type=Path, help="Original build output for a diagnostic run")
     parser.add_argument("--log", type=Path, help="Path to obse64.txt if Documents is redirected")
     parser.add_argument("--since", help="UTC checkpoint from a pre-launch inventory, e.g. 2026-12-26T20:00:00Z")
     args = parser.parse_args()
@@ -133,7 +142,7 @@ def main():
         if not args.since:
             parser.error("--check requires the --since checkpoint from before this launch.")
         since = datetime.strptime(args.since, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-        installed = game / "OblivionRemastered/Binaries/Win64/OBSE/Plugins" / PROBE
+        installed = game / "OblivionRemastered/Binaries/Win64/OBSE/Plugins" / PLUGINS.get(args.check, PROBE)
         check_install(state, args.check, args.binary, installed)
         log = args.log or Path.home() / "Documents/My Games/Oblivion Remastered/OBSE/Logs/obse64.txt"
         when = check_log(log.read_text(encoding="utf-8", errors="replace"), args.check, since)
