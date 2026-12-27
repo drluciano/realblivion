@@ -2,7 +2,7 @@
 
 A first-person combat and immersion overhaul in development for **The Elder Scrolls IV: Oblivion Remastered**.
 
-**Phase 0 · Startup verified.** OBSE64 loaded our diagnostic once. The game reached the main menu with the diagnostic installed and again after removal. The next step is to trace a vanilla sword hit and a miss.
+**Phase 0 · Ready for the first paired swing test.** The startup and rollback checks passed. The [playtest launcher](docs/PHASE0.md#4-compare-two-swings) records two short game-window sequences for local comparison. We still need to establish damage timing and live blade and ankle positions.
 
 The first gameplay experiment is a sword strike to a bandit's ankle. Can we distinguish a hit from a near miss, get the right leg to buckle, and see the injury change how the bandit fights after getting back up?
 
@@ -25,4 +25,4 @@ That small encounter tests the connection between weapon motion, anatomy, moveme
 
 Build from scratch using vanilla systems and Oblivion Remastered Script Extender (OBSE64). No other mods are required or bundled by design. The current diagnostic targets Steam 1.512.105.0 and OBSE64 0.2.2. Keep the base game, official expansions and original files intact.
 
-See the [active story](docs/BACKLOG.md) before starting work. The original diagnostic DLL exercises startup only. It does not change combat, modify saves or collect player data.
+See the [active story](docs/BACKLOG.md) before starting work. The startup probe and optional metadata survey run separately. The recorder needs neither DLL. Only the player starts a capture. Keep images, logs and saves private. No combat or save changes are implemented.

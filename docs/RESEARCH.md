@@ -48,6 +48,33 @@ Reviewed the bundled source against the [upstream OBSE64 tree](https://github.co
 
 No combat event, authoritative damage transition, per-frame sampling path or anatomical landmark has been demonstrated. The next test pairs a miss and hit in [the trace protocol](PHASE0.md) on a disposable profile. If the same signal appears for both swings, it cannot establish damage by itself.
 
+### R05 · RB-003 · Stock script leads
+
+The [read-only scan](../tools/vanilla_hits.py) inspected ordinary SCPT groups in the R01 installation. Counts are per record and per file. Records can override one another. Do not sum the files. The scan requires a compiled payload matching the declared size but searches only the accompanying source. It ignores comments, quoted text and qualified reads on other references.
+
+| File | Script records | OnHit | OnHit Player | OnHitWith | Unqualified GetAV or GetActorValue Health inside OnHit Player |
+|---|---:|---:|---:|---:|---:|
+| Oblivion.esm | 2,393 | 63 | 47 | 14 | 3 |
+| AltarESPMain.esp | 964 | 27 | 22 | 2 | 1 |
+
+These patterns justify investigating the target's script context. They cannot show whether health has changed at dispatch, which override is active or whether a new plugin can observe a hit on an arbitrary actor. No script text or game assets are distributed.
+
+### R06 · RB-003 · Empty swing control
+
+On the standard Steam launch, a first-person sword swing in the tutorial tunnel showed blade movement and a green HUD meter without an identified target. No target health change could be attributed. This single observation rules out using that movement or meter alone as proof of a hit. It lacks a matched near miss and a landed swing. The owner's save folder was backed up separately and all seven files matched at backup time. The owner will run subsequent playtests.
+
+### R07 · RB-003 · Local capture and review
+
+The [recorder](../playtest/capture.cpp) uses a [single window](https://learn.microsoft.com/en-us/windows/win32/api/windows.graphics.capture.interop/nf-windows-graphics-capture-interop-igraphicscaptureiteminterop-createforwindow) with [Windows Graphics Capture](https://learn.microsoft.com/en-us/windows/apps/develop/media-authoring-processing/screen-capture). The Windows SDK supplies frame system-relative time. We compare that with the performance counter and reject incompatible timestamps. The launcher checks the reviewed shipping hash. Installed files alone cannot identify how a running game was launched.
+
+Release CTest passed the software D3D11 texture, downsampling, JPEG encoding and paired swing controls. A separate synthetic run wrote 104 images per swing, 2,500 ms apart, with 16 ms image intervals and 1 ms polling intervals. Those values were supplied by the fixture. The [review tool](../tools/playtest.py) read all 208 files and built the comparison page. Controls cover an early click, overlapping swings, long hold, missing images, invalid times and changed game build. The actual window stream, input timing, visual markers and game performance remain untested.
+
+### R08 · RB-003 · Candidate function ownership
+
+The R01 shipping file contained names including `RunPawnMeleeHitDetection`, `SendMeleeHitOnPairedPawn`, `GetLastHitResult`, `GetActorValue` and `GetBoneIndex`. Name presence cannot establish a callable interface, a valid instance or the simulation owner. The packaged OBSE64 0.2.2 [UnrealObject](https://github.com/ianpatt/obse64/blob/09bdc6155032c19045feba876886465de0c71743/obse64/UnrealObject.cpp) and [UnrealTypes](https://github.com/ianpatt/obse64/blob/09bdc6155032c19045feba876886465de0c71743/obse64/UnrealTypes.cpp) sources identify candidate table locations. Both fall in the reviewed image's data section. The SDK could still describe stale layouts.
+
+The [survey](../plugin/survey.cpp) checks for a consistent name pool and indexed objects, then reports matching function and class names. The isolated DLL and synthetic table tests passed, including unavailable, unrelated and changing entries. The original probe rebuilt with its prior CMake digest. Neither new live survey output nor a health transition has been observed. Try one menu-only survey, then validate the owning actor and clock before choosing an observation point. Missing candidates in a partial startup sample cannot establish infeasibility.
+
 ## Investigation order
 
 | Probe | Question and experiment | Evidence to preserve |

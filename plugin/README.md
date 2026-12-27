@@ -27,3 +27,7 @@ Stop on any failure. The second Release setting also applies to CMake's compiler
 Deploy only `build/rb002/RealblivionProbe.dll` for a trial. The isolated test host checks the ABI metadata, named exports, unsupported versions, repeated valid calls and unload. The marker count is checked in a test sink. An in-game trial is a separate requirement.
 
 The original trial used a direct MSVC build of this source. Linker flags affect the resulting hash. The [research log](../docs/RESEARCH.md) distinguishes the tested binary from the reproducible CMake Release builds.
+
+## Optional RealblivionSurvey
+
+The same CMake project also builds an isolated survey test and a second DLL. For the discovery trial use `build/discovery` in place of `build/rb002` throughout the commands. Both CTests must pass. The survey has a separate [contract](../docs/OBSE64.md#optional-survey) and [menu-only procedure](../docs/PHASE0.md#5-optional-metadata-survey-on-a-separate-launch). Never install both diagnostics in the same run. The [two-swing recorder](../docs/PHASE0.md#4-compare-two-swings) runs independently of either DLL.

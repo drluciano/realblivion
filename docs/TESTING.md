@@ -2,6 +2,17 @@
 
 Start with the [Phase 0 runbook](PHASE0.md). Its startup and isolated host checks do not exercise the following gameplay tests.
 
+## Discovery controls
+
+The owner plays the game. The developer builds the diagnostics and reviews the resulting local artifacts. Keep each trial tied to a single build, camera, weapon and target. Mark an obstructed or interrupted attempt inconclusive. Record the interval from the last frame without an event to its first visible frame. Include the input polling interval and largest image gap. Avoid assigning exact subframe times.
+
+| Trial | What would disprove the interpretation? |
+|---|---|
+| Deliberate miss then one landed hit | The proposed damage signal also fires on the miss, refers to another actor or cannot distinguish a block. |
+| Survey at the menu | Invalid table, changed identity or no supported owner. Preserve the result and recheck the SDK mapping. A partial snapshot cannot rule out a function. |
+| Sided pose | A missing landmark resolves to the root, the sides swap on a camera turn, or frames refer to different actors or times. |
+| Capture off | Before F8 and after cancellation there should be no saved images. Losing focus during capture discards both attempts. |
+
 ## Controlled ankle test
 
 Use a separate profile, disposable pre-fight save, level ground, one player, one nonessential bandit and two swords. Fix starting position, stance, weapon, protection and condition unless varying that factor. Record versions, configuration, camera, build revision and trial ID. Establish baseline walk time over a marked route and capture uninjured gait. Reload between independent trials.

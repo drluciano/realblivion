@@ -1,4 +1,6 @@
-# Phase 0 · Reproduce the launch checks
+# Phase 0 · Startup and swing tests
+
+For an already running game on the tested build, skip to [the two-swing test](#4-compare-two-swings). The player operates the game. Each diagnostic is independent.
 
 The first three checks separate the game, the extender and our DLL. They need no save. Advance past the title prompt until the main menu shows Continue or New, Load, Options, Credits and Exit. Exit without loading a character. Wait for the process to close before reading the log. In the probe run, message 2 appeared in the file only after exit. Check each log before the next run replaces it.
 
@@ -63,8 +65,48 @@ python tools/phase0.py --check rollback --since $before
 
 The original shipping executable hash should be unchanged, no OBSE plugins should remain and the new runtime log should have no mention of the probe. If a check fails, preserve the local log, identify the first missing condition and record it in [research](RESEARCH.md). Do not overwrite an earlier successful result.
 
-## 4. Test one attack only after launch validation
+## 4. Compare two swings
+
+This test uses the running Steam game. It needs no console commands, game changes or fresh launch. Use the same disposable encounter for both swings. Choose a visible hostile humanoid without other attackers. Keep the same sword drawn and stay in first person.
+
+1. Double-click **Playtest.cmd** in the project root and return to the game. The launcher checks the shipping hash and waits up to three minutes. If the recorder is missing, see the build commands below.
+2. Press **F8** once in the game. Wait one second for capture to start. Use an unbound F8 and the default left mouse attack.
+3. Tap once to swing just wide. Wait at least two seconds. Aim at the same target and tap once to land a clean hit. Stay in the game for another two seconds. No additional attacks.
+4. Return to the launcher. It should show two rows of timing results. Report any block, extra attacker, camera change or unintended action. A different target or a visibly changed stance can make the pair inconclusive.
+
+Switching away during capture, pressing F8 again after release or reaching 30 seconds cancels the run. No input is sent to the game. If the trial fails, read the reason in the launcher. Try borderless windowed mode for a missing image stream. SDR is preferable for evaluating colors. HDR may clip. Do not change the resolution during capture.
+
+The native tool targets the foreground game window by executable path. F8 arms a short rolling buffer in memory. It samples only F8 and the left button while the game is focused. It saves two image sequences from about 250 ms before each press through the first retained frame at least 1,400 ms later. In-game overlays may be visible. There is no sound capture or upload.
+
+The locally ignored `build/playtests/<UTC run>/` holds JPEGs, `frames.csv`, `build.json` and `review.html`. Open the page locally to compare images aligned by time, mark events and annotate blade base, tip and anatomical ankles. The optional JSON export contains numeric data and labels. Keep all trials private. Remove only the selected trial folder to discard a result.
+
+### Build the recorder once
+
+Use the same x64 developer shell as the [plugin build](../plugin/README.md) with the Windows SDK and C++/WinRT headers. This target can build independently of the OBSE64 SDK.
+
+```powershell
+cmake -S playtest -B build/phase0 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
+cmake --build build/phase0
+ctest --test-dir build/phase0 --output-on-failure
+python -B -m unittest discover -s tools -v
+python -B tools/vanilla_hits.py
+```
+
+The last command reads stock script records and prints aggregate counts. The test suite uses synthetic records. Neither command captures the screen. For a synthetic end-to-end recording, give `build/phase0/RealblivionPlaytest.exe --self-test` a new folder under an existing build directory, then run `python -B tools/playtest.py --review <folder>`. The review tool refuses to overwrite an existing report.
+
+### Interpret the evidence
+
+The first sampled button-down is time zero for each swing. `bracket_us` measures the interval since the last up sample. `release_us` is the first sampled release relative to the press. `down_us` measures the separation from the first press. `us` is the frame's relative capture timestamp in microseconds. Input polling and capture use the Windows performance counter clock. The recorder retains images at least 15 ms apart and may skip frames. Its image intervals cannot establish game frame times or simulation ticks. For performance, gather independent matched frame presentation measurements with the recorder off and on.
 
 Use a disposable scene with one identifiable target. Record a miss and a hit with the same weapon, camera, starting distance and target posture. Capture the start of input, visible windup, nearest approach, first reaction and any independently observable health change. Keep a shared clock and record frame duration. Treat timing from video as presentation evidence only.
 
 To attribute damage, find an independently validated state change for the same actor and attack. Do not infer simulation authority from a hit sound. For RB-004, compare blade base, tip and anatomical left/right ankle at rest, on a turn and during a step. Check units and coordinate frame in both camera views. Missing, mirrored, stale or unsynchronized landmarks fail the test. Never substitute actor origin, foot placement guesses or fixed weapon reach for live landmarks.
+
+## 5. Optional metadata survey on a separate launch
+
+This menu-only experiment requires a fresh OBSE64 launch. Leave it out of the two-swing test. Use only the exact R01 shipping SHA-256 and the tested extender. With the game closed, verify the master order, zero plugins and the shipping digest against [R01](RESEARCH.md). Build and pass both isolated tests first.
+
+1. Copy only the newly built `RealblivionSurvey.dll` to `Win64/OBSE/Plugins`. Refuse an existing destination. Record its hash. Keep the earlier `RealblivionProbe.dll` out of this run.
+2. Record a UTC checkpoint with `python tools/phase0.py`. Start the loader, reach the menu, exit without loading a character and inspect the new `RealblivionSurvey-*.txt` beside the runtime log.
+3. Run `python tools/phase0.py --check survey --since $before --binary build/discovery/RealblivionSurvey.dll` using the actual build path and checkpoint. This verifies installation and loader evidence. Separately confirm the fresh survey file and inspect its status. A missing report, invalid table or changed table leaves the mapping unverified.
+4. Confirm the installed file still matches the original. Remove only this trial DLL. Keep the local report private. Repeat the zero-plugin rollback in section 3.

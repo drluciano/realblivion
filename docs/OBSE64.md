@@ -15,6 +15,14 @@ The bundled obse64_common/obse64_version.h labels a constant for patch 105 but i
 
 ## Boundaries
 
-The diagnostic uses no game structures, address library or gameplay hooks. It writes a Windows debug string once per loaded module on accepted initialization. The isolated test counts that signal through a test sink. The in-game test uses OBSE64's own log. Debug output and the loader's messages are distinct.
+The original startup probe uses no game structures, address library or gameplay hooks. It writes a Windows debug string once per loaded module on accepted initialization. The isolated test counts that signal through a test sink. The in-game test uses OBSE64's own log. Debug output and the loader's messages are distinct.
 
 Lifecycle messages indicate initialization and form loading. They cannot directly identify an attack, resolve damage or provide skeletal transforms. See [the live trace requirements](PHASE0.md) before adding gameplay observations.
+
+## Optional survey
+
+The [separate survey DLL](../plugin/survey.h) declares a dependency on the reviewed game structures. It registers once for the OBSE sender and samples at the first empty data-loaded message. It checks the image timestamp and size recorded from R01. Check the full file hash before deployment. The SDK provides the candidate table offsets and field layouts. The probe reads only from its own process and calls no game functions.
+
+The walk stops after 250,000 slots, 128 matches or a time check of 250 ms every 256 slots. This bounds the experiment, with no claim of an acceptable gameplay budget. It may miss objects or skip unsupported names. It verifies the name sentinel, array bounds, slot index, function type and class owner and rechecks each matching object. A changed table discards all candidates. The code holds no engine locks. These checks cannot prove permanent identity or a synchronized game frame.
+
+The report is created exclusively in the existing OBSE logs directory. It includes status, counters, elapsed time and matching class/function pairs. The only deployment entry for this run is `Win64/OBSE/Plugins/RealblivionSurvey.dll`. Follow [the separate trial procedure](PHASE0.md#5-optional-metadata-survey-on-a-separate-launch).

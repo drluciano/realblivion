@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 2026-12-26 · Paired swing diagnostics
+
+- Added a player-operated Windows recorder and a local viewer for input timing, visual events and visible blade and ankle points. The recorder needs no game restart.
+- Added a read-only count of stock hit script patterns, a separate OBSE64 survey of candidate functions and independent verification of each diagnostic launch.
+- Tested synthetic frames, class identities, missing data and the disabled path. Live paired swings, survey results, matched performance and in-game transforms remain open.
+
 ### 2026-12-26 · Phase 0 diagnostics
 
 - Identified Steam 1.512.105.0 and verified OBSE64 0.2.2 through data loading after correcting a Vortex load order issue.

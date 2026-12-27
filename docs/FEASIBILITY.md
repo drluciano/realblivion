@@ -1,6 +1,6 @@
 # Feasibility matrix
 
-A design decision establishes intent only. [Runs R01–R04 and probe procedures](RESEARCH.md) and [acceptance tests](TESTING.md) define the evidence. Initial review on 2026-12-26.
+A design decision establishes intent only. [Runs R01–R08 and probe procedures](RESEARCH.md) and [acceptance tests](TESTING.md) define the evidence. Initial review on 2026-12-26.
 
 | ID | Capability | Status | Story | Evidence needed next |
 |---|---|---|---|---|
@@ -8,8 +8,9 @@ A design decision establishes intent only. [Runs R01–R04 and probe procedures]
 | F01b | Standard Steam launch to full menu | Verified | RB-001 | R02, standard launch left the extender log unchanged |
 | F01c | Matched gameplay frame times | Blocked | RB-001 | R02, needs an isolated test scene and working frame capture |
 | F02 | Original plugin load and removal | Verified | RB-002 | R03, one successful in-game load followed by a zero-plugin launch. Both reached the menu. |
-| F03 | Runtime authority and timing | Experimental | RB-003 | R04, lifecycle messages alone cannot correlate a swing |
-| F04 | Blade and limb tracking | Experimental | RB-004 | R04, validate mesh identity, timing, sided transforms and invalid bone control |
+| F03 | Runtime authority and timing | Experimental | RB-003 | R04–R08, pair a visible miss and hit with a target-specific state change. Check for block, other damage and stale identity. |
+| F03a | Owner-operated visual trace | Experimental | RB-003 | R07, synthetic two-swing recording passed. Check actual captures, frame gaps and click timing in the game. |
+| F04 | Blade and limb tracking | Experimental | RB-004 | R04 and R08, validate mesh identity, timing, sided transforms and invalid bone control. Image points provide a visual reference only. |
 | F05 | Contact localization | Unknown | RB-005 | Labeled hits, misses and obstructions |
 | F06 | Functional injury | Unknown | RB-006 | Sided movement comparison and reset |
 | F07 | Reaction and recovery motion | Unknown | RB-007 | Visible limp after initial reaction |

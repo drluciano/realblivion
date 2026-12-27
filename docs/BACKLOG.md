@@ -6,10 +6,10 @@
 |---|---|---|
 | RB-001 | Standard Steam and extender-only launches reached the full menu after the Vortex load order correction. | Establish a disposable combat profile and capture matched frame times. |
 | RB-002 | Verified on the R01 build. One successful diagnostic load, then a zero-plugin launch after removal. | Repeat after version changes. The isolated host counted the debug marker. |
-| RB-003 | Next experiment · static research complete for the startup interfaces | Compare a swing that lands with a miss and identify an independent source of damage timing for the same target. |
-| RB-004 | Static research only | Find a supported, synchronized actor and pose source. Validate landmarks in both views. |
+| RB-003 | Active. One empty swing observed. Paired capture and separate metadata survey built and tested in isolation. | Review the player's miss and hit. Validate an independent source of damage timing on that target. |
+| RB-004 | The viewer supports manual image landmarks. The survey includes candidate bone and socket functions. | Establish actor and mesh identity, live transforms, timing and invalid-name controls in both views. |
 
-See [runs R01–R04](RESEARCH.md) and the [local reproduction procedure](PHASE0.md). All later stories remain unstarted.
+See [runs R01–R08](RESEARCH.md) and the [local reproduction procedure](PHASE0.md). The owner runs all playtests. All stories after discovery remain unstarted.
 
 ## Discovery and first encounter
 
