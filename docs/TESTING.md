@@ -12,6 +12,7 @@ The owner plays the game. The developer builds the diagnostics and reviews the r
 | Survey at the menu | Invalid table, changed identity or no supported owner. Preserve the result and recheck the SDK mapping. A partial snapshot cannot rule out a function. |
 | Sided pose | A missing landmark resolves to the root, the sides swap on a camera turn, or frames refer to different actors or times. |
 | Rapid follow-ups | A later click discards the initial miss, makes the window look isolated, or gets counted as a hit without a visible swing. |
+| Offline HUD review | A lone bright sample becomes a flash, one flash is counted per overlapping press, the sneak eye alone qualifies, or missing images and a hidden bar read as zero. Recheck the red and white strokes separately. |
 | Capture off | Before F8 and after cancellation there should be no saved images. Losing focus during capture discards the run. |
 
 ## Controlled ankle test

@@ -6,10 +6,10 @@
 |---|---|---|
 | RB-001 | Standard Steam and extender-only launches reached the full menu after the Vortex load order correction. | Establish a disposable combat profile and capture matched frame times. |
 | RB-002 | Verified on the R01 build. One successful diagnostic load, then a zero-plugin launch after removal. | Repeat after version changes. The isolated host counted the debug marker. |
-| RB-003 | Active. The first encounter exposed a timing restriction. The revised recorder preserved six synthetic presses including rapid follow-ups. | Verify a player-run recording, isolate a miss and hit, then check an independent source of damage timing on that target. |
+| RB-003 | Active. R10 captured an isolated opening swing and a Goblin fight. Eight reticle flashes preceded visible bar reductions. | Survey candidate owners. Correlate one isolated attack with a health change on the same actor, using a miss and a block as controls. |
 | RB-004 | The viewer supports manual image landmarks. The survey includes candidate bone and socket functions. | Establish actor and mesh identity, live transforms, timing and invalid-name controls in both views. |
 
-See [runs R01–R09](RESEARCH.md) and the [local reproduction procedure](PHASE0.md). The owner runs all playtests. All stories after discovery remain unstarted.
+See [runs R01–R10](RESEARCH.md) and the [local reproduction procedure](PHASE0.md). The owner runs all playtests. All stories after discovery remain unstarted.
 
 ## Discovery and first encounter
 

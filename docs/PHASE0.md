@@ -94,6 +94,19 @@ python -B tools/vanilla_hits.py
 
 The last command reads stock script records and prints aggregate counts. The test suite uses synthetic records. Neither command captures the screen. For a synthetic end-to-end recording, give `build/phase0/RealblivionPlaytest.exe --self-test` a new folder under an existing build directory, then run `python -B tools/playtest.py --review <folder>`. The review tool refuses to overwrite an existing report.
 
+### Review the HUD offline
+
+After building the recorder, run the following from the project root on an existing v2 trial. This optional step reads local images. The game can be closed.
+
+```powershell
+$trial = Read-Host 'Full path of the recorded trial folder'
+python -B tools/hud_trace.py $trial
+```
+
+Open `timeline.html` beside `review.html`. Select a flash and **Show later frame** to compare the target bar. Select **First press** to check the control. Shading marks gaps over 75 ms. The timeline keeps the original clock, including gaps, and refuses to replace an existing page. Keep both pages and all images private.
+
+The scanner requires the R01 build and 960 × 540 images. Its color and position thresholds were fitted to R10. Check the actual images, especially for overlays, other targets, blocks and different HUD settings. An unclear comparison can mean a hidden panel, a missing frame interval, too little footage or another marker. A visible empty bar has a count of zero. A missing bar has no count.
+
 ### Interpret the evidence
 
 In version 2, the first sampled press is the common origin for `down_us` in the input file and `us` in the image file. The viewer shifts each window to its own press. All times in the CSVs are microseconds. `bracket_us` measures the interval since the last up sample. `release_us` is relative to its press, with −1 indicating an unobserved release. The viewer marks presses less than two seconds apart as nearby. Check whether the visible event could belong to a different click. An ignored or buffered input may have no distinct swing.

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 2026-12-26 · First recorded encounter
+
+- Verified the revised recorder on a player-run fight with rapid follow-ups. The isolated opening swing survived.
+- Added an optional offline timeline for the tested HUD layout. It shows mouse presses, reticle flashes, visible bar changes and missing footage. No gameplay behavior changed.
+
 ### 2026-12-26 · Follow-up attacks
 
 - Fixed a recorder failure that discarded an entire trial when attacks came close together. Each sampled press has its own timing and can share images with other presses.

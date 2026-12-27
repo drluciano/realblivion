@@ -81,6 +81,31 @@ On 2026-12-26 the player reported landing roughly four or five hits to finish an
 
 The revised recorder keeps individual press times and a shared sequence of compressed frames. The review page flags nearby presses and preserves other windows when an input is incomplete. Replaying one isolated press followed by five presses at 290–400 ms intervals within the burst yielded six selectable windows and 295 unique images. The separate isolated-pair test retained 208 images. Both runs used synthetic data. The new encoder runs during sampling, so check actual input uncertainty and image gaps on the next live attempt. The player can finish combat normally. Exclude ambiguous overlaps from damage attribution.
 
+### R10 · RB-003 · Player-operated first-person sword encounter
+
+On 2026-12-26 local time (2026-12-27 UTC), recorder v2 at revision `0189b29` captured the R01 Steam build at 960 × 540. The preflight inventory matched the shipping digest and listed zero native plugins. That inventory does not identify the active launch method. The player swung in a tunnel, then fought a Goblin. The recorder wrote 524 distinct image records and 27 complete press windows. Images stayed private. The previous R09 attempt has no frames to compare.
+
+- The isolated opening press lasted 95.2 ms with a 1.5 ms polling interval. The sword was visible at the right at +173 ms and crossed the center by +439 ms. No target panel or X appeared. A green meter appeared during recovery, as in R06.
+- The 26 later presses spanned +8.151 to +14.184 s. Three occurred before the first white X. The button polling intervals ranged from 1.0 to 12.5 ms across the trial. Individual attack attribution is ambiguous.
+- The two sampled spans covered −244 to +1,406 ms and +7,907 to +15,591 ms. The 6.501 s gap between them has no images. Within each span, the median image gap was 16.7 ms. The largest gaps were 36.1 and 50.0 ms respectively.
+
+The [offline measurements](../playtest/hud.cpp) use a four-stroke test at the reticle, with separate light and red thresholds. The [timeline](../tools/hud_trace.py) groups two or more consecutive matching frames. The sneak eye alone at frame 244 did not qualify. The white X over that eye at frame 263 did. The final X was red, a counterexample to a white-only test. All eight candidate flashes were followed by a smaller red strip. The Goblin panel was still visible when the strip emptied.
+
+| First qualifying frame | X | Previous to first qualifying image (ms from initial press) | Red pixels at flash → about 500 ms later |
+|---|---|---:|---:|
+| 132 | White | 8,556.8–8,573.5 | 150 → 137 |
+| 161 | White | 9,090.2–9,106.9 | 137 → 118 |
+| 201 | White | 9,840.3–9,856.9 | 117 → 97 |
+| 263 | White | 10,940.4–10,957.0 | 96 → 78 |
+| 293 | White | 11,473.7–11,490.4 | 76 → 58 |
+| 335 | White | 12,207.1–12,223.8 | 58 → 38 |
+| 396 | White | 13,323.9–13,340.6 | 37 → 21 |
+| 426 | Red | 13,857.3–13,874.0 | 21 → 0 |
+
+Each count is the median of three images ending at the indicated sample. The later sample is the first at least 500 ms after qualification. We count pixels with red minus green above 40 in a 150-pixel strip at y = 72, gated on panel borders and label brightness. This includes trailing bar animation and clips a full bar. These are screen measurements calibrated on this trial. They cannot establish an HP amount, hit count, lethal marker semantics, limb, reaction onset or damage time. Motion blur and camera movement obscure contact and recoil. The tunnel swing and close fight also differ in distance and target posture.
+
+**Result.** F03a verified for recording and reviewing this encounter only. The offline reader reproduced eight groups from the same images. No game files were changed by either tool. F03 remains experimental. Run the menu survey in R08 to identify candidate owners. Then compare a target-specific health transition and a visible X on a shared clock with an isolated miss, unblocked strike and block. Reject signals that refer to another actor or also fire on a miss without a health change.
+
 ## Investigation order
 
 | Probe | Question and experiment | Evidence to preserve |

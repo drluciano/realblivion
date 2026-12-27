@@ -1,6 +1,6 @@
 # Feasibility matrix
 
-A design decision establishes intent only. [Runs R01–R09 and probe procedures](RESEARCH.md) and [acceptance tests](TESTING.md) define the evidence. Initial review on 2026-12-26.
+A design decision establishes intent only. [Runs R01–R10 and probe procedures](RESEARCH.md) and [acceptance tests](TESTING.md) define the evidence. Initial review on 2026-12-26.
 
 | ID | Capability | Status | Story | Evidence needed next |
 |---|---|---|---|---|
@@ -8,8 +8,8 @@ A design decision establishes intent only. [Runs R01–R09 and probe procedures]
 | F01b | Standard Steam launch to full menu | Verified | RB-001 | R02, standard launch left the extender log unchanged |
 | F01c | Matched gameplay frame times | Blocked | RB-001 | R02, needs an isolated test scene and working frame capture |
 | F02 | Original plugin load and removal | Verified | RB-002 | R03, one successful in-game load followed by a zero-plugin launch. Both reached the menu. |
-| F03 | Runtime authority and timing | Experimental | RB-003 | R04–R08, pair a visible miss and hit with a target-specific state change. Check for block, other damage and stale identity. |
-| F03a | Owner-operated visual trace | Experimental | RB-003 | R09, rapid inputs stopped the initial trial. A synthetic replay passed with the revised recorder. Verify a real encounter and check image gaps. |
+| F03 | Runtime authority and timing | Experimental | RB-003 | R04–R08 and R10. Visible bar changes lack independent actor state. Verify a source of damage timing and check blocked strikes. |
+| F03a | Owner-operated visual trace | Verified | RB-003 | R10, 2026-12-26 local. Recorder v2 preserved 27 press windows and 524 images on the R01 build. HUD measurements apply only to this 960 × 540 trial. |
 | F04 | Blade and limb tracking | Experimental | RB-004 | R04 and R08, validate mesh identity, timing, sided transforms and invalid bone control. Image points provide a visual reference only. |
 | F05 | Contact localization | Unknown | RB-005 | Labeled hits, misses and obstructions |
 | F06 | Functional injury | Unknown | RB-006 | Sided movement comparison and reset |

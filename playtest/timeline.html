@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Realblivion · Encounter timeline</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1420px;margin:auto;padding:clamp(16px,3vw,48px);background:#121718;color:#f4f2e9;font:16px/1.45 system-ui;font-variant-numeric:tabular-nums}
+header,nav,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+small{color:#edc48b;letter-spacing:.14em}
+h1,h2{font:2.4rem Georgia,serif;margin:.25rem 0}
+h2{font-size:1.5rem}p{margin:.5rem 0}
+a,output{color:#edc48b}p,footer{color:#c1cbc6}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:2rem;margin-top:1rem}
+img{width:100%;aspect-ratio:16/9;display:block;background:#060809;object-fit:contain}
+input{width:100%;accent-color:#e7bc82;cursor:pointer;margin:1rem 0 .5rem}
+button{background:#1c2626;border:1px solid #4b5958;color:inherit;padding:.47rem .8rem;font:inherit;cursor:pointer;border-radius:5px}
+button:hover,button[aria-current=true]{background:#35403a;border-color:#edc48b}
+button:disabled{opacity:.45;cursor:default}output{margin-left:auto}
+.row{width:100%;margin:.36rem 0;text-align:left}.row span:last-child{margin-left:auto;color:#c1cbc6}
+canvas{width:100%;height:124px;display:block;cursor:crosshair;background:#0d1112}
+.bars{margin:.9rem 0;border-block:1px solid #445454}
+footer{font-size:.91rem}.clicks{color:#edc48b}.strip{color:#73d7c1}.red{color:#ff8383}
+@media(max-width:850px){main{grid-template-columns:1fr;gap:1rem}h1{font-size:2rem}}
+</style>
+<header><small>REALBLIVION &nbsp; / &nbsp; PHASE 0</small><a href="review.html">Compare individual presses ↗</a></header>
+<h1>Encounter timeline</h1>
+<p id="summary"></p>
+<main>
+<section>
+<img alt="Selected game frame">
+<input aria-label="Captured frame" type="range" min="0" step="1">
+<nav><button id="first">First press</button><button id="back" aria-label="Previous image">←</button><button id="next" aria-label="Next image">→</button><output></output></nav>
+<p id="readout"></p>
+</section>
+<aside>
+<h2>Reticle flashes</h2>
+<p>Jump to a candidate. Compare the red strip at the flash and about ½ second later.</p>
+<div id="list"></div>
+<button id="after">Show later frame</button>
+</aside>
+</main>
+<footer><span class="clicks">│ Mouse presses</span><span>× White flash &nbsp; <span class="red">× Red flash</span></span><span class="strip">━ Red pixels in target bar</span><span>Shading marks gaps over 75 ms</span></footer>
+<div class="bars"><canvas aria-label="Image timeline in seconds from first press"></canvas></div>
+<footer>Select the chart to jump to the nearest image. Missing bars are blank. Pixel counts use a 150-pixel strip and three-frame medians in the list. They cannot establish HP, contact location or damage timing.</footer>
+<script>
+const {frames,events,presses,gap}=__TRACE__;
+const q=s=>document.querySelector(s),slider=q('input'),chart=q('canvas');
+const sec=t=>(t/1e6).toFixed(3)+' s',start=frames[0][0],span=frames.at(-1)[0]-start||1;
+const nearest=t=>frames.reduce((best,f,i)=>Math.abs(f[0]-t)<Math.abs(frames[best][0]-t)?i:best,0);
+q('#summary').textContent=presses.length+' sampled presses   ·   '+frames.length+' images   ·   '+events.length+' candidate flashes   ·   Times relative to the first press';
+slider.max=frames.length-1;
+const buttons=events.map((event,index)=>{
+  const button=document.createElement('button'),[time,color]=frames[event.frame];
+  button.className='row';
+  const label=document.createElement('span'),fill=document.createElement('span');
+  label.className=color===2?'red':'';
+  label.textContent=(index+1)+'  '+(color===2?'Red':'White')+'  ·  '+sec(time);
+  fill.textContent=event.after==null?'Unclear':event.before_px+' → '+event.after_px+' px';
+  button.append(label,fill);
+  button.onclick=()=>show(event.frame);
+  q('#list').append(button);
+  return button;
+});
+function plot(cursor){
+  const w=chart.clientWidth,h=chart.clientHeight,ratio=window.devicePixelRatio||1;
+  chart.width=w*ratio;chart.height=h*ratio;
+  const ctx=chart.getContext('2d'),x=t=>8+(w-16)*(t-start)/span;
+  ctx.scale(ratio,ratio);ctx.font='12px system-ui';ctx.textAlign='center';
+  let last=null;
+  for(const [t,,fill] of frames){
+    if(last!=null&&t-last>gap){
+      ctx.fillStyle='#263131';ctx.fillRect(x(last),0,x(t)-x(last),h-23);
+    }
+    if(fill!=null){ctx.fillStyle='#73d7c1';ctx.fillRect(x(t)-1,95-fill*.36,2.5,3)}
+    last=t;
+  }
+  ctx.fillStyle='#becbc7';
+  for(let s=0;s<=(start+span)/1e6;s+=w<640?4:2){
+    if(x(s*1e6)<w-14)ctx.fillText(s+'s',x(s*1e6),h-5);
+  }
+  ctx.fillStyle='#edc48b';
+  for(const t of presses)ctx.fillRect(x(t),3,1.5,11);
+  ctx.font='bold 19px system-ui';
+  for(const e of events){
+    const [t,c]=frames[e.frame];ctx.fillStyle=c===2?'#ff8383':'#fff';ctx.fillText('×',x(t),33);
+  }
+  ctx.fillStyle='#ffffffa6';ctx.fillRect(x(cursor),0,1,h-23);
+}
+function show(index){
+  slider.value=index;
+  const i=+slider.value,[t,,fill]=frames[i];
+  q('img').src=i+'.jpg';
+  q('output').textContent='Frame '+i+'  /  '+sec(t);
+  q('#back').disabled=i===0;q('#next').disabled=i===frames.length-1;
+  q('#readout').textContent=(fill==null?'No clear target bar':fill+' red pixels')+
+    (i>0&&t-frames[i-1][0]>gap?'   ·   Gap before this frame of '+sec(t-frames[i-1][0]):'');
+  const selected=events.findIndex(e=>e.frame===i||e.after===i);
+  buttons.forEach((b,j)=>b.setAttribute('aria-current',j===selected));
+  const e=events[selected],after=q('#after');
+  after.disabled=e?.after==null;
+  after.textContent=e?.after===i?'Back to flash':'Show later frame';
+  after.onclick=()=>show(e.frame===i?e.after:e.frame);
+  plot(t);
+}
+slider.oninput=()=>show(+slider.value);
+q('#first').onclick=()=>show(nearest(0));
+q('#back').onclick=()=>show(+slider.value-1);
+q('#next').onclick=()=>show(+slider.value+1);
+chart.onclick=e=>show(nearest(start+span*(e.offsetX-8)/(chart.clientWidth-16)));
+window.onresize=()=>plot(frames[+slider.value][0]);
+show(events[0]?.frame??nearest(0));
+</script>
+</html>
